@@ -105,7 +105,7 @@ def get_recent_delivery_data(total_needed_days: int = 10, lookback_calendar_days
             f"Only found {len(valid_dates)} trading days of NSE data (need {total_needed_days})."
         )
 
-    valid_dates.sort()  # Oldest -> newest
+    valid_dates.sort()
     combined = pd.concat(frames, ignore_index=True)
     combined = combined[combined["TRADE_DATE"].isin(valid_dates)]
     return valid_dates, combined
@@ -114,15 +114,13 @@ def get_recent_delivery_data(total_needed_days: int = 10, lookback_calendar_days
 def fetch_symbol_history(symbol: str) -> tuple[float | None, pd.Series | None]:
     """Fetches market cap (in Cr) and daily High series once per candidate symbol."""
     ticker = yf.Ticker(f"{symbol}.NS")
+    mcap_cr = None
     try:
         mcap_raw = ticker.fast_info.get("market_cap")
-        if mcap_raw is None:
-            return None, None
-        mcap_cr = float(mcap_raw) / 1e7
-        if mcap_cr <= MIN_MARKET_CAP_CR:
-            return mcap_cr, None
+        if mcap_raw is not None:
+            mcap_cr = float(mcap_raw) / 1e7
     except Exception:
-        return None, None
+        mcap_cr = None
 
     hist = ticker.history(period="max", interval="1d", auto_adjust=False)
     if hist is None or hist.empty or len(hist) < 2:
@@ -132,7 +130,6 @@ def fetch_symbol_history(symbol: str) -> tuple[float | None, pd.Series | None]:
     if high_series.empty:
         return mcap_cr, None
 
-    # Normalize index to ISO date strings (YYYY-MM-DD) for easy comparison
     high_series.index = pd.to_datetime(high_series.index).strftime("%Y-%m-%d")
     return mcap_cr, high_series
 
@@ -140,10 +137,11 @@ def fetch_symbol_history(symbol: str) -> tuple[float | None, pd.Series | None]:
 def run_screener() -> None:
     needed = SCAN_TRADING_DAYS + LOOKBACK_AVG_DAYS
     trading_dates, df = get_recent_delivery_data(total_needed_days=needed)
-    target_dates = trading_dates[-SCAN_TRADING_DAYS:]  # Last 5 trading days
+    target_dates = trading_dates[-SCAN_TRADING_DAYS:]
 
-    # Step 1: Collect all (date, symbol) pairs passing Bhavcopy filters first
-    preliminary_hits = []
+    high_delivery_rows = []
+    ath_candidates = []
+
     for idx in range(LOOKBACK_AVG_DAYS, len(trading_dates)):
         scan_date = trading_dates[idx]
         prior_5_dates = trading_dates[idx - LOOKBACK_AVG_DAYS : idx]
@@ -173,40 +171,46 @@ def run_screener() -> None:
 
             pct_change = ((close_price - prev_close) / prev_close) * 100.0
             delivery_ratio = deliv_qty / avg_deliv
-
-            if pct_change <= MIN_PCT_CHANGE:
-                continue
-            if deliv_qty <= MIN_DELIVERY_QTY:
-                continue
-            if delivery_ratio <= MIN_DELIVERY_RATIO:
-                continue
-
-            preliminary_hits.append(
-                {
-                    "trade_date": scan_date,
-                    "symbol": sym,
-                    "pct_change": pct_change,
-                    "latest_close": close_price,
-                    "latest_high": high_price,
-                    "latest_delivery_qty": int(deliv_qty),
-                    "avg_5d_delivery_qty": int(round(avg_deliv)),
-                    "delivery_ratio": delivery_ratio,
-                }
+            is_high_deliv = (
+                pct_change > MIN_PCT_CHANGE
+                and deliv_qty > MIN_DELIVERY_QTY
+                and delivery_ratio > MIN_DELIVERY_RATIO
             )
 
-    # Step 2: Fetch yfinance history once per unique candidate symbol
-    unique_symbols = sorted({h["symbol"] for h in preliminary_hits})
-    print(f"Checking Market Cap & ATH on {len(unique_symbols)} unique delivery-spike symbols...")
+            base_record = {
+                "trade_date": scan_date,
+                "symbol": sym,
+                "market_cap_cr": None,
+                "pct_change": round(pct_change, 2),
+                "latest_close": round(close_price, 2),
+                "latest_high": round(high_price, 2),
+                "prev_all_time_high": None,
+                "latest_delivery_qty": int(deliv_qty),
+                "avg_5d_delivery_qty": int(round(avg_deliv)),
+                "delivery_ratio": round(delivery_ratio, 2),
+                "is_high_delivery": is_high_deliv,
+                "is_ath": False,
+            }
+
+            if is_high_deliv:
+                high_delivery_rows.append(dict(base_record))
+
+            # Check ATH candidates (positive % change and meaningful delivery > 10,000)
+            if pct_change > MIN_PCT_CHANGE and deliv_qty > MIN_DELIVERY_QTY:
+                ath_candidates.append(base_record)
+
+    # Fetch yfinance history once per ATH candidate symbol
+    ath_symbols = sorted({c["symbol"] for c in ath_candidates})
+    print(f"Checking Market Cap & ATH on {len(ath_symbols)} candidate symbols...")
     history_cache: dict[str, tuple[float | None, pd.Series | None]] = {}
-    for sym in unique_symbols:
+    for sym in ath_symbols:
         history_cache[sym] = fetch_symbol_history(sym)
         time.sleep(0.2)
 
-    # Step 3: Verify Market Cap > 100 Cr & All-Time High strictly prior to that scan_date
-    candidates = []
-    for hit in preliminary_hits:
-        sym = hit["symbol"]
-        scan_date = hit["trade_date"]
+    ath_rows = []
+    for item in ath_candidates:
+        sym = item["symbol"]
+        scan_date = item["trade_date"]
         mcap_cr, high_series = history_cache.get(sym, (None, None))
         if mcap_cr is None or mcap_cr <= MIN_MARKET_CAP_CR or high_series is None:
             continue
@@ -216,24 +220,17 @@ def run_screener() -> None:
             continue
 
         prev_ath = float(prior_highs.max())
-        if hit["latest_high"] >= prev_ath:
-            candidates.append(
-                {
-                    "trade_date": scan_date,
-                    "symbol": sym,
-                    "market_cap_cr": round(mcap_cr, 2),
-                    "pct_change": round(hit["pct_change"], 2),
-                    "latest_close": round(hit["latest_close"], 2),
-                    "latest_high": round(hit["latest_high"], 2),
-                    "prev_all_time_high": round(prev_ath, 2),
-                    "latest_delivery_qty": hit["latest_delivery_qty"],
-                    "avg_5d_delivery_qty": hit["avg_5d_delivery_qty"],
-                    "delivery_ratio": round(hit["delivery_ratio"], 2),
-                }
-            )
+        if item["latest_high"] >= prev_ath:
+            item["market_cap_cr"] = round(mcap_cr, 2)
+            item["prev_all_time_high"] = round(prev_ath, 2)
+            item["is_ath"] = True
+            ath_rows.append(item)
 
-    # Sort newest date first, then highest delivery ratio
-    candidates.sort(key=lambda x: (x["trade_date"], x["delivery_ratio"]), reverse=True)
+    combined_rows = [r for r in ath_rows if r["is_high_delivery"]]
+
+    ath_rows.sort(key=lambda x: (x["trade_date"], x["pct_change"]), reverse=True)
+    high_delivery_rows.sort(key=lambda x: (x["trade_date"], x["delivery_ratio"]), reverse=True)
+    combined_rows.sort(key=lambda x: (x["trade_date"], x["delivery_ratio"]), reverse=True)
 
     payload = {
         "updated_at_ist": dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).strftime(
@@ -242,20 +239,20 @@ def run_screener() -> None:
         "week_start": target_dates[0],
         "week_end": target_dates[-1],
         "scanned_dates": target_dates,
-        "filters": {
-            "min_market_cap_cr": MIN_MARKET_CAP_CR,
-            "min_pct_change": MIN_PCT_CHANGE,
-            "min_delivery_qty": MIN_DELIVERY_QTY,
-            "min_delivery_ratio": MIN_DELIVERY_RATIO,
-            "all_time_high": True,
-        },
-        "count": len(candidates),
-        "stocks": candidates,
+        "ath_stocks": ath_rows,
+        "high_delivery_stocks": high_delivery_rows,
+        "combined_stocks": combined_rows,
+        # Keep top-level count & stocks for backward compatibility
+        "count": len(combined_rows),
+        "stocks": combined_rows,
     }
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Found {len(candidates)} weekly matches across {target_dates[0]} to {target_dates[-1]}.")
+    print(
+        f"Saved weekly scan ({target_dates[0]} to {target_dates[-1]}): "
+        f"ATH={len(ath_rows)}, HighDelivery={len(high_delivery_rows)}, Combined={len(combined_rows)}."
+    )
 
 
 if __name__ == "__main__":
