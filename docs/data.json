@@ -1,0 +1,20 @@
+{
+  "updated_at_ist": "2026-12-05 19:19:11 IST",
+  "trade_date": "2026-12-04",
+  "prior_5_days": [
+    "2026-11-27",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03"
+  ],
+  "filters": {
+    "min_market_cap_cr": 100.0,
+    "min_pct_change": 0.0,
+    "min_delivery_qty": 10000,
+    "min_delivery_ratio": 4.0,
+    "all_time_high": true
+  },
+  "count": 0,
+  "stocks": []
+}
