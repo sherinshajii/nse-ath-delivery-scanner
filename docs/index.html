@@ -3,36 +3,98 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NSE Weekly All-Time High + 4x Delivery Scanner</title>
+  <title>NSE Weekly Scanner — ATH &amp; High Delivery</title>
   <style>
+    * { box-sizing: border-box; }
     body {
+      margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      max-width: 1180px;
-      margin: 2rem auto;
-      padding: 0 1rem;
       background: #0f172a;
       color: #e2e8f0;
     }
-    nav {
+    .layout {
       display: flex;
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-      padding-bottom: 0.75rem;
-      border-bottom: 1px solid #334155;
+      min-height: 100vh;
     }
-    nav a {
+    .sidebar {
+      width: 245px;
+      flex-shrink: 0;
+      background: #020617;
+      border-right: 1px solid #1e293b;
+      padding: 1.25rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #38bdf8;
+      margin-bottom: 0.9rem;
+      padding: 0 0.5rem;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-btn:hover { background: #1e293b; }
+    .nav-btn.active {
+      background: #1e293b;
+      color: #38bdf8;
+      border-color: #334155;
+    }
+    .nav-link {
       color: #94a3b8;
       text-decoration: none;
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.9rem;
       font-weight: 600;
-      padding: 0.35rem 0.7rem;
-      border-radius: 6px;
+      margin-top: 0.5rem;
+      border-top: 1px solid #1e293b;
     }
-    nav a.active, nav a:hover {
-      color: #38bdf8;
+    .nav-link:hover { color: #38bdf8; background: #1e293b; }
+    .count-pill {
+      background: #0f172a;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+    }
+    .main {
+      flex: 1;
+      padding: 1.5rem 1.25rem;
+      max-width: 1120px;
+      width: 100%;
+    }
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .menu-toggle {
       background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
     }
-    h1 { margin-bottom: 0.25rem; }
-    .meta { color: #94a3b8; margin-bottom: 1.25rem; font-size: 0.95rem; }
+    h1 { margin: 0 0 0.3rem 0; font-size: 1.45rem; }
+    .meta { color: #94a3b8; margin-bottom: 1.15rem; font-size: 0.9rem; }
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
@@ -42,10 +104,10 @@
       overflow: hidden;
     }
     th, td {
-      padding: 0.75rem 0.85rem;
+      padding: 0.7rem 0.8rem;
       text-align: left;
       border-bottom: 1px solid #334155;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       white-space: nowrap;
     }
     th { background: #020617; color: #38bdf8; font-weight: 600; }
@@ -56,77 +118,175 @@
     .badge {
       background: #065f46;
       color: #6ee7b7;
-      padding: 0.2rem 0.5rem;
+      padding: 0.18rem 0.45rem;
       border-radius: 4px;
       font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .layout { display: block; }
+      .sidebar {
+        display: none;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #1e293b;
+      }
+      .sidebar.open { display: flex; }
+      .mobile-bar { display: flex; }
     }
   </style>
 </head>
 <body>
-  <nav>
-    <a href="./index.html" class="active">ATH + Delivery Scanner</a>
-    <a href="./swing-repos.html">Swing Trading Repos</a>
-  </nav>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">NSE Weekly Scanner</div>
+      <button class="nav-btn active" data-view="ath" onclick="switchView('ath')">
+        <span>All-Time High Stocks</span>
+        <span class="count-pill" id="cnt-ath">0</span>
+      </button>
+      <button class="nav-btn" data-view="delivery" onclick="switchView('delivery')">
+        <span>Higher Delivery Qty</span>
+        <span class="count-pill" id="cnt-delivery">0</span>
+      </button>
+      <button class="nav-btn" data-view="combined" onclick="switchView('combined')">
+        <span>ATH + High Delivery</span>
+        <span class="count-pill" id="cnt-combined">0</span>
+      </button>
+      <a class="nav-link" href="./swing-repos.html">Swing Trading Repos ↗</a>
+    </aside>
 
-  <h1>NSE Weekly All-Time High &amp; High Delivery Scanner</h1>
-  <div class="meta" id="meta">Loading latest weekly scan...</div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Symbol (Chart)</th>
-          <th>MCap (Cr)</th>
-          <th>% Chg</th>
-          <th>Close (₹)</th>
-          <th>High (₹)</th>
-          <th>Prev ATH (₹)</th>
-          <th>Delivery Qty</th>
-          <th>5D Avg Deliv</th>
-          <th>Deliv Times</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <main class="main">
+      <div class="mobile-bar">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰ Sidebar Filters</button>
+        <span style="color:#94a3b8; font-size:0.85rem;" id="active-label">All-Time High Stocks</span>
+      </div>
+
+      <h1 id="page-title">All-Time High Stocks (This Week)</h1>
+      <div class="meta" id="meta">Loading weekly scan data...</div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Symbol (Chart)</th>
+              <th>MCap (Cr)</th>
+              <th>% Chg</th>
+              <th>Close (₹)</th>
+              <th>High (₹)</th>
+              <th>Prev ATH (₹)</th>
+              <th>Delivery Qty</th>
+              <th>5D Avg Deliv</th>
+              <th>Deliv Times</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </main>
   </div>
 
   <script>
-    async function loadData() {
-      const res = await fetch("./data.json?t=" + Date.now());
-      const data = await res.json();
-      const rangeText = data.week_start && data.week_end
-        ? `${data.week_start} to ${data.week_end}`
-        : data.trade_date;
+    let scanData = null;
+    let currentView = "ath";
 
-      document.getElementById("meta").textContent =
-        `Week Window: ${rangeText} | Matches: ${data.count} | Criteria: ATH + MCap > ₹100Cr + Chg > 0% + Deliv > 10k & > 4x | Updated: ${data.updated_at_ist}`;
+    const viewConfig = {
+      ath: {
+        title: "All-Time High Stocks (This Week)",
+        label: "All-Time High Stocks",
+        key: "ath_stocks",
+        emptyMsg: "No stocks hit a fresh All-Time High during this week."
+      },
+      delivery: {
+        title: "Higher Delivery Quantity Stocks (>10k & >4x 5D Avg)",
+        label: "Higher Delivery Qty",
+        key: "high_delivery_stocks",
+        emptyMsg: "No stocks crossed >10,000 delivery qty and >4x 5-day average with +ve % change this week."
+      },
+      combined: {
+        title: "Combined: All-Time High + Higher Delivery Quantity",
+        label: "ATH + High Delivery",
+        key: "combined_stocks",
+        emptyMsg: "No stocks met both All-Time High and >4x delivery spike on the same day this week."
+      }
+    };
+
+    function fmtNum(val) {
+      return (val === null || val === undefined) ? "-" : Number(val).toLocaleString("en-IN");
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+      if (window.innerWidth <= 768) {
+        document.getElementById("sidebar").classList.remove("open");
+      }
+      renderTable();
+    }
+
+    function renderTable() {
+      const cfg = viewConfig[currentView];
+      document.getElementById("page-title").textContent = cfg.title;
+      document.getElementById("active-label").textContent = cfg.label;
 
       const tbody = document.getElementById("rows");
       tbody.innerHTML = "";
 
-      if (!data.stocks || data.stocks.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10">No stocks met all conditions between ${rangeText}.</td></tr>`;
+      if (!scanData) return;
+
+      const rangeText = scanData.week_start && scanData.week_end
+        ? `${scanData.week_start} to ${scanData.week_end}`
+        : scanData.trade_date;
+
+      document.getElementById("meta").textContent =
+        `Week: ${rangeText} | Updated: ${scanData.updated_at_ist}`;
+
+      const list = scanData[cfg.key] || [];
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10">${cfg.emptyMsg}</td></tr>`;
         return;
       }
 
-      for (const s of data.stocks) {
+      for (const s of list) {
         const tvUrl = `https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(s.symbol)}`;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${s.trade_date || data.trade_date}</td>
+          <td>${s.trade_date || "-"}</td>
           <td><a class="chart-link" href="${tvUrl}" target="_blank" rel="noopener">${s.symbol} ↗</a></td>
-          <td>${s.market_cap_cr.toLocaleString("en-IN")}</td>
-          <td class="pos">+${s.pct_change.toFixed(2)}%</td>
-          <td>${s.latest_close.toLocaleString("en-IN")}</td>
-          <td>${s.latest_high.toLocaleString("en-IN")}</td>
-          <td>${s.prev_all_time_high.toLocaleString("en-IN")}</td>
-          <td>${s.latest_delivery_qty.toLocaleString("en-IN")}</td>
-          <td>${s.avg_5d_delivery_qty.toLocaleString("en-IN")}</td>
-          <td><span class="badge">${s.delivery_ratio}x</span></td>
+          <td>${fmtNum(s.market_cap_cr)}</td>
+          <td class="pos">+${Number(s.pct_change).toFixed(2)}%</td>
+          <td>${fmtNum(s.latest_close)}</td>
+          <td>${fmtNum(s.latest_high)}</td>
+          <td>${fmtNum(s.prev_all_time_high)}</td>
+          <td>${fmtNum(s.latest_delivery_qty)}</td>
+          <td>${fmtNum(s.avg_5d_delivery_qty)}</td>
+          <td><span class="badge">${Number(s.delivery_ratio).toFixed(2)}x</span></td>
         `;
         tbody.appendChild(tr);
       }
     }
+
+    async function loadData() {
+      const res = await fetch("./data.json?t=" + Date.now());
+      scanData = await res.json();
+
+      const athList = scanData.ath_stocks || [];
+      const delivList = scanData.high_delivery_stocks || [];
+      const combList = scanData.combined_stocks || scanData.stocks || [];
+
+      document.getElementById("cnt-ath").textContent = athList.length;
+      document.getElementById("cnt-delivery").textContent = delivList.length;
+      document.getElementById("cnt-combined").textContent = combList.length;
+
+      renderTable();
+    }
+
     loadData().catch(() => {
       document.getElementById("meta").textContent = "Could not load data.json yet. Run the GitHub Action first.";
     });
