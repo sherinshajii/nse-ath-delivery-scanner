@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NSE All-Time High + 4x Delivery Scanner</title>
+  <title>NSE Weekly All-Time High + 4x Delivery Scanner</title>
   <style>
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 2rem auto;
       padding: 0 1rem;
       background: #0f172a;
@@ -33,6 +33,7 @@
     }
     h1 { margin-bottom: 0.25rem; }
     .meta { color: #94a3b8; margin-bottom: 1.25rem; font-size: 0.95rem; }
+    .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -45,6 +46,7 @@
       text-align: left;
       border-bottom: 1px solid #334155;
       font-size: 0.92rem;
+      white-space: nowrap;
     }
     th { background: #020617; color: #38bdf8; font-weight: 600; }
     tr:last-child td { border-bottom: none; }
@@ -66,37 +68,44 @@
     <a href="./swing-repos.html">Swing Trading Repos</a>
   </nav>
 
-  <h1>NSE All-Time High &amp; High Delivery Scanner</h1>
-  <div class="meta" id="meta">Loading latest scan...</div>
-  <table>
-    <thead>
-      <tr>
-        <th>Symbol (Chart)</th>
-        <th>MCap (Cr)</th>
-        <th>% Chg</th>
-        <th>Close (₹)</th>
-        <th>High (₹)</th>
-        <th>Prev ATH (₹)</th>
-        <th>Delivery Qty</th>
-        <th>5D Avg Deliv</th>
-        <th>Deliv Times</th>
-      </tr>
-    </thead>
-    <tbody id="rows"></tbody>
-  </table>
+  <h1>NSE Weekly All-Time High &amp; High Delivery Scanner</h1>
+  <div class="meta" id="meta">Loading latest weekly scan...</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Symbol (Chart)</th>
+          <th>MCap (Cr)</th>
+          <th>% Chg</th>
+          <th>Close (₹)</th>
+          <th>High (₹)</th>
+          <th>Prev ATH (₹)</th>
+          <th>Delivery Qty</th>
+          <th>5D Avg Deliv</th>
+          <th>Deliv Times</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
 
   <script>
     async function loadData() {
       const res = await fetch("./data.json?t=" + Date.now());
       const data = await res.json();
+      const rangeText = data.week_start && data.week_end
+        ? `${data.week_start} to ${data.week_end}`
+        : data.trade_date;
+
       document.getElementById("meta").textContent =
-        `Trade Date: ${data.trade_date} | Matches: ${data.count} | Criteria: ATH + MCap > ₹100Cr + Chg > 0% + Deliv > 10k & > 4x | Updated: ${data.updated_at_ist}`;
+        `Week Window: ${rangeText} | Matches: ${data.count} | Criteria: ATH + MCap > ₹100Cr + Chg > 0% + Deliv > 10k & > 4x | Updated: ${data.updated_at_ist}`;
 
       const tbody = document.getElementById("rows");
       tbody.innerHTML = "";
 
       if (!data.stocks || data.stocks.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9">No stocks met all conditions on ${data.trade_date}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10">No stocks met all conditions between ${rangeText}.</td></tr>`;
         return;
       }
 
@@ -104,6 +113,7 @@
         const tvUrl = `https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(s.symbol)}`;
         const tr = document.createElement("tr");
         tr.innerHTML = `
+          <td>${s.trade_date || data.trade_date}</td>
           <td><a class="chart-link" href="${tvUrl}" target="_blank" rel="noopener">${s.symbol} ↗</a></td>
           <td>${s.market_cap_cr.toLocaleString("en-IN")}</td>
           <td class="pos">+${s.pct_change.toFixed(2)}%</td>
