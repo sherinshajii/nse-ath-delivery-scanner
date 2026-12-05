@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSE All-Time High + 4x Delivery Scanner</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      max-width: 1120px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    nav {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    nav a {
+      color: #94a3b8;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+    }
+    nav a.active, nav a:hover {
+      color: #38bdf8;
+      background: #1e293b;
+    }
+    h1 { margin-bottom: 0.25rem; }
+    .meta { color: #94a3b8; margin-bottom: 1.25rem; font-size: 0.95rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1e293b;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 0.75rem 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid #334155;
+      font-size: 0.92rem;
+    }
+    th { background: #020617; color: #38bdf8; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    a.chart-link { color: #38bdf8; text-decoration: none; font-weight: 700; }
+    a.chart-link:hover { text-decoration: underline; }
+    .pos { color: #4ade80; font-weight: 600; }
+    .badge {
+      background: #065f46;
+      color: #6ee7b7;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="./index.html" class="active">ATH + Delivery Scanner</a>
+    <a href="./swing-repos.html">Swing Trading Repos</a>
+  </nav>
+
+  <h1>NSE All-Time High &amp; High Delivery Scanner</h1>
+  <div class="meta" id="meta">Loading latest scan...</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol (Chart)</th>
+        <th>MCap (Cr)</th>
+        <th>% Chg</th>
+        <th>Close (₹)</th>
+        <th>High (₹)</th>
+        <th>Prev ATH (₹)</th>
+        <th>Delivery Qty</th>
+        <th>5D Avg Deliv</th>
+        <th>Deliv Times</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    async function loadData() {
+      const res = await fetch("./data.json?t=" + Date.now());
+      const data = await res.json();
+      document.getElementById("meta").textContent =
+        `Trade Date: ${data.trade_date} | Matches: ${data.count} | Criteria: ATH + MCap > ₹100Cr + Chg > 0% + Deliv > 10k & > 4x | Updated: ${data.updated_at_ist}`;
+
+      const tbody = document.getElementById("rows");
+      tbody.innerHTML = "";
+
+      if (!data.stocks || data.stocks.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9">No stocks met all conditions on ${data.trade_date}.</td></tr>`;
+        return;
+      }
+
+      for (const s of data.stocks) {
+        const tvUrl = `https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(s.symbol)}`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><a class="chart-link" href="${tvUrl}" target="_blank" rel="noopener">${s.symbol} ↗</a></td>
+          <td>${s.market_cap_cr.toLocaleString("en-IN")}</td>
+          <td class="pos">+${s.pct_change.toFixed(2)}%</td>
+          <td>${s.latest_close.toLocaleString("en-IN")}</td>
+          <td>${s.latest_high.toLocaleString("en-IN")}</td>
+          <td>${s.prev_all_time_high.toLocaleString("en-IN")}</td>
+          <td>${s.latest_delivery_qty.toLocaleString("en-IN")}</td>
+          <td>${s.avg_5d_delivery_qty.toLocaleString("en-IN")}</td>
+          <td><span class="badge">${s.delivery_ratio}x</span></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+    loadData().catch(() => {
+      document.getElementById("meta").textContent = "Could not load data.json yet. Run the GitHub Action first.";
+    });
+  </script>
+</body>
+</html>
