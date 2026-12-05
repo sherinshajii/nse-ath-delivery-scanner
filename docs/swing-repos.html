@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swing Trading GitHub Repos — NSE Toolkit</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      max-width: 1040px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      line-height: 1.55;
+    }
+    nav {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    nav a {
+      color: #94a3b8;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+    }
+    nav a.active, nav a:hover {
+      color: #38bdf8;
+      background: #1e293b;
+    }
+    h1 { margin-bottom: 0.35rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 1.5rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card h2 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.1rem;
+      color: #38bdf8;
+    }
+    .tag {
+      display: inline-block;
+      background: #065f46;
+      color: #6ee7b7;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-bottom: 0.75rem;
+    }
+    .card ul {
+      margin: 0.5rem 0 1rem 1.1rem;
+      padding: 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+    }
+    .card li { margin-bottom: 0.35rem; }
+    .repo-link {
+      display: inline-block;
+      margin-top: 0.5rem;
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .repo-link:hover { text-decoration: underline; }
+    .workflow-box {
+      background: #1e293b;
+      border-left: 4px solid #38bdf8;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      color: #cbd5e1;
+    }
+    .workflow-box h3 { margin-top: 0; color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="./index.html">ATH + Delivery Scanner</a>
+    <a href="./swing-repos.html" class="active">Swing Trading Repos</a>
+  </nav>
+
+  <h1>Swing Trading GitHub Repositories</h1>
+  <p class="subtitle">
+    Open-source NSE tools to pair with All-Time High &amp; high-delivery screening for multi-day to multi-week swing setups.
+  </p>
+
+  <div class="grid">
+    <article class="card">
+      <div>
+        <span class="tag">Historical CSVs &amp; Adjustments</span>
+        <h2>BennyThadikaran/eod2</h2>
+        <p style="font-size:0.92rem; color:#e2e8f0; margin:0 0 0.5rem 0;">
+          Automated NSE EOD OHLCV and delivery downloader/updater maintaining local CSV files.
+        </p>
+        <ul>
+          <li>Adjusts historical data for stock splits, bonuses, and ISIN symbol changes.</li>
+          <li>Includes delivery analysis and charting/indicator utilities for swing trend &amp; support/resistance review.</li>
+          <li>Great for keeping clean historical series without hitting live endpoints repeatedly.</li>
+        </ul>
+      </div>
+      <a class="repo-link" href="https://github.com/BennyThadikaran/eod2" target="_blank" rel="noopener">
+        View on GitHub ↗
+      </a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="tag">Breakouts &amp; Consolidation</span>
+        <h2>pkjmesra/PKScreener</h2>
+        <p style="font-size:0.92rem; color:#e2e8f0; margin:0 0 0.5rem 0;">
+          Python CLI and automation screener built around NSE breakouts, momentum, and chart/range setups.
+        </p>
+        <ul>
+          <li>Helps spot stocks consolidating in tight ranges or breaking out—key entry zones for swing trades.</li>
+          <li>Supports CLI flags and scheduled/automated runs for repeatable daily watchlists.</li>
+          <li>Complements ATH breakout scans by catching earlier compression-to-expansion moves.</li>
+        </ul>
+      </div>
+      <a class="repo-link" href="https://github.com/pkjmesra/PKScreener" target="_blank" rel="noopener">
+        View on GitHub ↗
+      </a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="tag">Security-Wise Delivery</span>
+        <h2>RSwarnkar/nse-volume-api</h2>
+        <p style="font-size:0.92rem; color:#e2e8f0; margin:0 0 0.5rem 0;">
+          Lightweight Python utility for pulling NSE security-wise price, volume, and deliverable quantity fields.
+        </p>
+        <ul>
+          <li>Exposes deliverable quantity and delivery percentage fields per stock.</li>
+          <li>Useful for verifying whether a swing move has genuine delivery backing rather than purely intraday churn.</li>
+          <li>Easy to adapt into lightweight scripts or local inspection helpers.</li>
+        </ul>
+      </div>
+      <a class="repo-link" href="https://github.com/RSwarnkar/nse-volume-api" target="_blank" rel="noopener">
+        View on GitHub ↗
+      </a>
+    </article>
+  </div>
+
+  <div class="workflow-box">
+    <h3>How to Combine Them for Swing Trading</h3>
+    <ol style="margin:0.4rem 0 0 1.2rem; padding:0;">
+      <li><strong>Shortlist momentum &amp; accumulation:</strong> Check your <em>ATH + Delivery Scanner</em> tab for fresh breakout leaders with strong delivery spikes.</li>
+      <li><strong>Spot early range breakouts:</strong> Use <em>PKScreener</em> ideas/scans to catch consolidation breakouts before they become extended.</li>
+      <li><strong>Validate structure &amp; delivery:</strong> Review split/bonus-adjusted charts and delivery history via <em>eod2</em> / <em>nse-volume-api</em> and your chart before placing a swing entry with a defined stop-loss.</li>
+    </ol>
+  </div>
+</body>
+</html>
